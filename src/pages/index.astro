@@ -54,7 +54,7 @@ const acronym = (title: string): string =>
     </div>
 
     {projects.length > 1 && (
-      <div class="container index-foot" data-plx="22">
+      <div class="container index-foot">
         <nav class="proj-index" aria-label="Proyek">
           {projects.slice(0, 4).map((p, i) => (
             <a href={`#proj-${i + 1}`}>
@@ -71,7 +71,7 @@ const acronym = (title: string): string =>
   {about.length > 0 && (
     <section class="scene-chapter" id="about">
       <div class="container">
-        <div class="about-glass" data-plx-x="46">
+        <div class="about-glass" data-reveal>
           <div class="about-main">
             <h2 class="h2">Profil saya</h2>
             <p class="about-statement">{about[0]}</p>
@@ -123,7 +123,7 @@ const acronym = (title: string): string =>
   {projects.length > 0 && (
     <section class="section" id="work">
       <div class="container">
-        <div class="section-head" data-reveal data-plx-x="-38">
+        <div class="section-head" data-reveal>
           <h2 class="h2">Pekerjaan terpilih</h2>
         </div>
         <div class="work-grid" data-stagger>
@@ -131,22 +131,28 @@ const acronym = (title: string): string =>
             const CardBody = (
               <>
                 {p.image ? (
-                  <div class="work-media" data-plx-x={i % 2 ? "-56" : "56"}>
+                  <div class="work-media">
                     <img src={p.image} alt={`Tangkapan layar proyek ${p.title}`} loading="lazy" />
                   </div>
                 ) : (
-                  <div class="work-cover" data-viz="cover" data-plx-x={i % 2 ? "-56" : "56"}>
+                  <div class="work-cover" data-viz="cover">
                     <span class="cover-mark">{acronym(p.title)}</span>
                     {p.year && <span class="cover-year mono">{p.year}</span>}
                   </div>
                 )}
                 <div class="work-body">
+                  {(p.year || p.kind) && (
+                    <p class="work-meta">
+                      {p.year && <span class="mono">{p.year}</span>}
+                      {p.year && p.kind && <span class="work-sep" aria-hidden="true"></span>}
+                      {p.kind && <span>{p.kind}</span>}
+                    </p>
+                  )}
                   <h3 class="h3 work-title">{p.title}</h3>
                   <p class="muted p work-summary">{p.summary}</p>
-                  {(p.kind || (p.badges && p.badges.length)) && (
+                  {p.badges && p.badges.length > 0 && (
                     <div class="badges">
-                      {p.kind && <span class="badge badge-brand">{p.kind}</span>}
-                      {p.badges?.map((b) => <span class="badge badge-outline">{b}</span>)}
+                      {p.badges.map((b) => <span class="badge badge-outline">{b}</span>)}
                     </div>
                   )}
                   {p.metrics && p.metrics.length > 0 && (
@@ -160,7 +166,7 @@ const acronym = (title: string): string =>
                     </dl>
                   )}
                   {p.href && (
-                    <span class="link-arrow">
+                    <span class="link-arrow work-more">
                       Baca detail
                       <Icon name="arrow-right" />
                     </span>
@@ -181,19 +187,20 @@ const acronym = (title: string): string =>
   {capabilities.length > 0 && (
     <section class="section" id="services">
       <div class="container">
-        <div class="section-head" data-reveal data-plx-x="38">
+        <div class="section-head" data-reveal>
           <h2 class="h2">Yang saya kerjakan</h2>
         </div>
-        <div class="cap-grid" data-stagger>
+        <div class="cap-grid">
           {capabilities.map((c, i) => (
             <article class="card cap-card">
-              {c.viz && <div class="cap-visual grid-bg" data-viz={c.viz} data-plx-x={i % 2 ? "-46" : "46"}></div>}
+              {c.viz && <div class="cap-visual grid-bg" data-viz={c.viz} aria-hidden="true"></div>}
               <div class="cap-body">
+                <span class="cap-num mono">{String(i + 1).padStart(2, '0')}</span>
                 <h3 class="h3">{c.title}</h3>
                 <p class="muted p">{c.description}</p>
                 {c.tools && c.tools.length > 0 && (
                   <div class="badges">
-                    {c.tools.map((t) => <span class="badge badge-secondary">{t}</span>)}
+                    {c.tools.map((t) => <span class="badge badge-outline">{t}</span>)}
                   </div>
                 )}
               </div>
@@ -208,7 +215,7 @@ const acronym = (title: string): string =>
   {hasContact && (
     <section class="section" id="contact">
       <div class="container">
-        <div class="cta" data-plx-x="42">
+        <div class="cta" data-reveal>
           <h2 class="h2">Mari bekerja sama.</h2>
           <p class="lead">Ceritakan proyek Anda. Balasan secepatnya lewat kanal di bawah.</p>
           <div class="actions">
@@ -266,7 +273,7 @@ const acronym = (title: string): string =>
   }
 
   /* Wrapper pin ala parallax: scene sticky setinggi viewport di bawah header */
-  .scene-wrap { position: relative; height: 240dvh; }
+  .scene-wrap { position: relative; height: 210dvh; }
   .bg-field {
     position: sticky; top: 0; height: 100dvh; overflow: clip;
     z-index: -2; pointer-events: none;
@@ -314,18 +321,30 @@ const acronym = (title: string): string =>
   .proj-index a:hover { color: var(--foreground); }
   .proj-index .idx { font-family: var(--font-mono); font-size: .75rem; color: var(--muted-foreground); }
 
-  /* Pekerjaan */
-  .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  /* Pekerjaan — kartu dengan tangkapan layar bertepi dan meta di atas judul */
+  .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
   .work-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .work-card { gap: 1.25rem; padding: 1.5rem 0; overflow: hidden; transition: transform .3s var(--ease-out), border-color .2s, box-shadow .3s; }
-  a.work-card:hover { transform: translateY(-5px); border-color: color-mix(in oklch, var(--foreground) 24%, transparent); box-shadow: var(--shadow-md); }
-  .work-media { border: 1px solid var(--border); border-radius: var(--radius-lg); aspect-ratio: 16 / 9; overflow: hidden; }
-  .work-media { aspect-ratio: 16 / 9; overflow: hidden; }
-  .work-media img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+  .work-card {
+    gap: 1.25rem; padding: 1rem 1rem 1.25rem;
+    overflow: hidden;
+    transition: transform .35s var(--ease-out), border-color .2s, box-shadow .3s;
+  }
+  a.work-card:hover { transform: translateY(-4px); border-color: color-mix(in oklch, var(--foreground) 24%, transparent); box-shadow: var(--shadow-md); }
+  .work-media {
+    position: relative; aspect-ratio: 16 / 10; overflow: hidden;
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: color-mix(in oklch, var(--muted) 45%, var(--card));
+  }
+  .work-media img {
+    display: block; width: 100%; height: 100%;
+    object-fit: cover; object-position: center top;
+    transition: transform .7s var(--ease-out);
+  }
+  a.work-card:hover .work-media img { transform: scale(1.04); }
   .work-cover {
     position: relative;
     border: 1px solid var(--border); border-radius: var(--radius-lg);
-    aspect-ratio: 16 / 7;
+    aspect-ratio: 16 / 10;
     display: grid; place-items: center;
     overflow: hidden;
     padding: 1.25rem 1rem;
@@ -344,9 +363,13 @@ const acronym = (title: string): string =>
     position: absolute; left: 1rem; bottom: .75rem;
     font-size: .75rem; color: var(--muted-foreground);
   }
-  .work-body { display: flex; flex-direction: column; align-items: flex-start; gap: .875rem; padding: 0 1.5rem; }
+  .work-body { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; padding: 0 .25rem; }
+  .work-meta { display: flex; align-items: center; gap: .5rem; font-size: .8125rem; color: var(--muted-foreground); }
+  .work-sep { width: 3px; height: 3px; border-radius: 999px; background: color-mix(in oklch, var(--muted-foreground) 55%, transparent); }
   .work-title { letter-spacing: -.025em; }
   .work-summary { font-size: .9375rem; }
+  .work-more { margin-top: .25rem; color: var(--muted-foreground); transition: color .2s; }
+  a.work-card:hover .work-more { color: var(--brand-text); }
   .badges { display: flex; flex-wrap: wrap; gap: .375rem; }
   .metrics {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
@@ -357,15 +380,42 @@ const acronym = (title: string): string =>
   .metrics dt { font-size: .75rem; color: var(--muted-foreground); }
   .metrics dd { margin-top: .25rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 
-  /* Kapabilitas — kartu dengan sketsa canvas */
-  .cap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-  .cap-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  /* Yang saya kerjakan — kartu dengan sketsa hidup di atas, nomor dan badan di bawah */
+  .cap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .cap-card {
+    position: relative; padding: 0; gap: 0; overflow: hidden; isolation: isolate;
+    transition: transform .4s var(--ease-out), border-color .25s, box-shadow .4s;
+  }
+  .cap-card::before {
+    content: ""; position: absolute; inset: 0 0 auto; height: 1px; z-index: 3;
+    background: linear-gradient(90deg, transparent, var(--brand), transparent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .6s var(--ease-out);
+  }
+  .cap-card:hover { transform: translateY(-4px); border-color: color-mix(in oklch, var(--foreground) 24%, transparent); box-shadow: var(--shadow-md); }
+  .cap-card:hover::before { transform: scaleX(1); }
   .cap-visual {
     position: relative; flex: none; min-height: 0;
-    aspect-ratio: 16 / 7; border-bottom: 1px solid var(--border);
+    aspect-ratio: 16 / 7; overflow: hidden;
+    border-bottom: 1px solid var(--border);
+    background-size: 28px 28px;
+    transition: background-position .7s var(--ease-out);
   }
-  .cap-visual canvas { position: absolute; inset: 0; }
-  .cap-body { display: flex; flex-direction: column; gap: .75rem; padding: 1.5rem; }
+  .cap-card:hover .cap-visual { background-position: 14px 14px; }
+  .cap-visual canvas {
+    position: absolute; inset: 0;
+    transition: transform .7s var(--ease-out);
+  }
+  .cap-card:hover .cap-visual canvas { transform: scale(1.025); }
+  .cap-body { display: flex; flex-direction: column; gap: .625rem; padding: 1.5rem; }
+  .cap-num {
+    font-size: .75rem; color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+    transition: color .2s;
+  }
+  .cap-card:hover .cap-num { color: var(--brand-text); }
+  .cap-body .p { font-size: .9375rem; }
+  .cap-body .badges { margin-top: .25rem; }
 
   /* Profil saya — panel kaca di atas lanskap stuck */
   .about { padding-top: clamp(6rem, 12vh, 7.5rem); }
@@ -425,6 +475,50 @@ const acronym = (title: string): string =>
     .work-grid > :last-child:nth-child(odd) { grid-column: auto; }
     .cap-grid { grid-template-columns: minmax(0, 1fr); }
     .about-facts { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Layar sempit dan ponsel mendatar: lanskap tidak dipin. Hero dan profil
+     mengalir normal supaya panel profil tidak pernah terpotong viewport. */
+  @media (max-width: 899px), (max-height: 620px) {
+    .scene-wrap { height: auto; }
+    .bg-field {
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 100vh; height: 100svh;
+    }
+    .hero {
+      position: relative; height: auto;
+      min-height: 100vh; min-height: 100svh;
+      padding-top: clamp(4.5rem, 10vh, 6rem);
+    }
+    .intro-block {
+      margin-top: auto; margin-bottom: 0;
+      padding-bottom: clamp(2rem, 6vh, 3rem);
+    }
+    /* Selubung bawah: menjaga teks hero tetap terbaca di atas lanskap terang */
+    .hero::after {
+      content: "";
+      position: absolute; left: 0; right: 0; bottom: 0; height: 68%;
+      background: linear-gradient(to top, color-mix(in oklch, var(--background) 88%, transparent) 22%, transparent);
+      z-index: -1; pointer-events: none;
+    }
+    .index-foot { position: relative; padding-top: 1rem; }
+    .scene-chapter {
+      position: relative; top: auto; height: auto;
+      padding-block: clamp(3rem, 9vh, 5rem);
+    }
+  }
+
+  /* Strip indeks proyek jadi satu baris yang bisa digeser di ponsel */
+  @media (max-width: 639px) {
+    .proj-index {
+      flex-wrap: nowrap; justify-content: flex-start;
+      overflow-x: auto; padding-bottom: .25rem;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .proj-index::-webkit-scrollbar { display: none; }
+    .proj-index a { flex: none; }
+    .hero .display { font-size: clamp(2.75rem, 12vw, 3.75rem); }
   }
 </style>
 

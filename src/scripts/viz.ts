@@ -1,9 +1,8 @@
 /* Sketsa canvas untuk kartu kapabilitas — desain orisinal, hidup sendiri:
-   tiap sketsa mengalir terus (paket di bus layout, request sink ke hub, titik
-   menyusuri kurva vektor, oscilloscope sinyal hidup) dengan readout status
-   monospace, DAN merespons posisi pointer di dalam kartu. Kartu juga miring
-   halus (tilt 3D) mengikuti pointer. Berhenti saat off-screen, statis bila
-   reduced-motion, dan tilt hanya untuk pointer presisi. */
+   tiap sketsa mengalir terus (paket di bus layout, request sink ke hub,
+   perakitan komponen design system, dasbor performa) dengan readout status
+   monospace, DAN merespons posisi pointer di dalam kartu. Berhenti saat
+   off-screen dan statis bila reduced-motion. */
 type RGB = [number, number, number];
 type Pt = { x: number; y: number } | null;
 type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, pt: Pt) => void;
@@ -11,7 +10,6 @@ type Sketch = () => Draw; /* pabrik: tiap host mendapat fase/keadaan sendiri */
 
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fine = matchMedia('(pointer: fine)').matches;
 const pc = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 pc!.canvas.width = pc!.canvas.height = 1;
 
@@ -261,181 +259,271 @@ const sketches: Record<string, Sketch> = {
       readout(ctx, 'sink ' + sink + ' · id ' + tag, w * 0.06, h - 10);
     };
   },
-  /* Path vektor yang dilalui terus: kurva Bézier menggambar dirinya lalu
-     bermorfosis A↔B, sementara titik-titik penyusir berjalan terus menerus
-     sepanjang kurva dengan kecepatan berbeda, jangkar berdenyut. Kursor jadi
-     magnet: handle terdekat tertarik sehingga kurva melengkung mengikuti */
+  /* Design system hidup: satu kartu komponen dirakit berulang — header,
+     avatar, baris teks, tombol. Setelah jadi ia dipilih (kotak putus-putus
+     dengan handle sudut) dan diberi garis ukur ala inspect. Kursor menyorot
+     komponen terkecil di bawahnya; readout mencatat grid dan radius. */
   design() {
-    const SHAPE_A = { p0: [0.1, 0.7], c1: [0.32, 0.06], c2: [0.68, 0.98], p1: [0.9, 0.28] };
-    const SHAPE_B = { p0: [0.1, 0.28], c1: [0.3, 0.96], c2: [0.66, 0.04], p1: [0.9, 0.72] };
-    const DRAW = 1.6, HOLD = 0.75, MORPH = 1.15;
-    const CY = DRAW + HOLD + MORPH + HOLD + MORPH;
-    const phase = Math.random() * CY;
-    const ants = Array.from({ length: 6 }, (_, i) => ({ u: i / 6, v: 0.16 + ((i * 0.37) % 0.14) }));
-    let last = 0;
+    const PER = 7;
+    const ease = (u: number) => 1 - Math.pow(1 - u, 3);
+    const at = (tt: number, start: number, dur = 0.5) => ease(clamp((tt - start) / dur, 0, 1));
     return (ctx, w, h, t, pt) => {
-      const dt = last ? Math.min(0.05, t - last) : 0;
-      last = t;
-      const tt = (t + phase) % CY;
-      const lerped = (a: number[], b: number[], u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-      let S = SHAPE_A, u = 1, drawP = 1, fase = 'tahan';
-      if (tt < DRAW) { S = SHAPE_A; drawP = tt / DRAW; fase = 'gambar'; }
-      else if (tt < DRAW + HOLD) { S = SHAPE_A; drawP = 1; }
-      else if (tt < DRAW + HOLD + MORPH) {
-        u = (tt - DRAW - HOLD) / MORPH;
-        u = u * u * (3 - 2 * u);
-        S = { p0: lerped(SHAPE_A.p0, SHAPE_B.p0, u), c1: lerped(SHAPE_A.c1, SHAPE_B.c1, u), c2: lerped(SHAPE_A.c2, SHAPE_B.c2, u), p1: lerped(SHAPE_A.p1, SHAPE_B.p1, u) };
-        fase = 'morfosis';
-      } else if (tt < DRAW + HOLD * 2 + MORPH) { S = SHAPE_B; drawP = 1; }
-      else {
-        u = (tt - DRAW - HOLD * 2 - MORPH) / MORPH;
-        u = u * u * (3 - 2 * u);
-        S = { p0: lerped(SHAPE_B.p0, SHAPE_A.p0, u), c1: lerped(SHAPE_B.c1, SHAPE_A.c1, u), c2: lerped(SHAPE_B.c2, SHAPE_A.c2, u), p1: lerped(SHAPE_B.p1, SHAPE_A.p1, u) };
-        fase = 'morfosis';
-      }
-      const P0 = [S.p0[0] * w, S.p0[1] * h], P1 = [S.p1[0] * w, S.p1[1] * h];
-      let C1 = [S.c1[0] * w, S.c1[1] * h], C2 = [S.c2[0] * w, S.c2[1] * h];
-      let pulled = -1;
-      if (pt) {
-        const cand = [C1, C2];
-        let best = Infinity;
-        cand.forEach((c, i) => {
-          const d = Math.hypot(c[0] - pt.x, c[1] - pt.y);
-          if (d < best) { best = d; pulled = i; }
-        });
-        const c = cand[pulled];
-        const dx = clamp(pt.x - c[0], -w * 0.18, w * 0.18), dy = clamp(pt.y - c[1], -h * 0.3, h * 0.3);
-        if (pulled === 0) C1 = [C1[0] + dx * 0.6, C1[1] + dy * 0.6];
-        else C2 = [C2[0] + dx * 0.6, C2[1] + dy * 0.6];
-      }
-      const bez = (x: number): [number, number] => {
-        const iu = 1 - x;
-        return [
-          iu * iu * iu * P0[0] + 3 * iu * iu * x * C1[0] + 3 * iu * x * x * C2[0] + x * x * x * P1[0],
-          iu * iu * iu * P0[1] + 3 * iu * iu * x * C1[1] + 3 * iu * x * x * C2[1] + x * x * x * P1[1],
-        ];
+      const tt = reduce ? 3.4 : t % PER;
+      const fade = reduce ? 1 : 1 - clamp((tt - (PER - 0.8)) / 0.8, 0, 1);
+      const pad = Math.max(10, Math.min(w, h) * 0.09);
+      const ax = pad;
+      const ay = pad;
+      const aw = w - pad * 2;
+      const ah = h - pad * 2 - 15;
+      const cw = aw * 0.64;
+      const ch = ah * 0.92;
+      const cx = ax + (aw - cw) / 2;
+      const cy = ay + (ah - ch) / 2;
+      const r = Math.max(4, ch * 0.05);
+
+      const rr = (x: number, y: number, ww: number, hh: number, rad: number) => {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, ww, hh, rad);
+        else ctx.rect(x, y, ww, hh);
       };
-      /* gagang */
-      ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = A(C.mute, 0.45);
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(P0[0], P0[1]); ctx.lineTo(C1[0], C1[1]); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(P1[0], P1[1]); ctx.lineTo(C2[0], C2[1]); ctx.stroke();
-      ctx.setLineDash([]);
-      for (const [c, i] of [[C1, 0], [C2, 1]] as [number[], number][]) {
-        const on = pulled === i;
-        ctx.fillStyle = on ? A(C.brand, 0.9) : A(C.mute, 0.6);
-        ctx.beginPath(); ctx.arc(c[0], c[1], on ? 3.5 : 2.5, 0, Math.PI * 2); ctx.fill();
-      }
-      /* kurva progresif */
-      const N = 44;
-      ctx.strokeStyle = A(C.brand, 0.9);
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      ctx.moveTo(P0[0], P0[1]);
-      for (let i = 1; i <= N * drawP; i++) {
-        const q = bez(i / N);
-        ctx.lineTo(q[0], q[1]);
-      }
+
+      ctx.globalAlpha = fade;
+
+      /* kartu komponen naik tipis saat dirakit */
+      const grow = at(tt, 0.1, 0.55);
+      ctx.save();
+      ctx.translate(0, (1 - grow) * 8);
+
+      rr(cx, cy, cw, ch, r);
+      ctx.fillStyle = A(C.fg, 0.05);
+      ctx.fill();
+      ctx.strokeStyle = A(C.fg, 0.2);
+      ctx.lineWidth = 1.2;
       ctx.stroke();
-      /* penyusur kurva: titik berjalan terus + jejak */
-      if (!reduce) {
-        for (const a of ants) a.u = (a.u + a.v * dt) % 1;
+
+      /* pita header tumbuh dari atas, dipotong bentuk kartu */
+      const hv = at(tt, 0.45, 0.5);
+      if (hv > 0) {
+        ctx.save();
+        rr(cx, cy, cw, ch, r);
+        ctx.clip();
+        const hh = ch * 0.24 * hv;
+        ctx.fillStyle = A(C.brand, 0.12);
+        ctx.fillRect(cx, cy, cw, hh);
+        ctx.strokeStyle = A(C.brand, 0.28);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + hh);
+        ctx.lineTo(cx + cw, cy + hh);
+        ctx.stroke();
+        ctx.restore();
       }
-      ants.forEach((a, i) => {
-        if (a.u > drawP) return;
-        const q = bez(a.u);
-        const q0 = bez(Math.max(0, a.u - 0.045));
-        ctx.strokeStyle = A(i % 3 === 0 ? C.brand : C.fg, 0.3);
+
+      /* avatar + dua baris teks header */
+      const av = at(tt, 0.7, 0.4);
+      if (av > 0) {
+        ctx.fillStyle = A(C.brand, 0.75 * av);
+        ctx.beginPath();
+        ctx.arc(cx + cw * 0.13, cy + ch * 0.12, ch * 0.055 * av, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = A(C.fg, 0.35 * av);
+        ctx.fillRect(cx + cw * 0.22, cy + ch * 0.085, cw * 0.34 * av, 3);
+        ctx.fillStyle = A(C.fg, 0.2 * av);
+        ctx.fillRect(cx + cw * 0.22, cy + ch * 0.145, cw * 0.22 * av, 3);
+      }
+
+      /* dua baris isi yang memanjang */
+      const l1 = at(tt, 0.95, 0.45);
+      const l2 = at(tt, 1.1, 0.45);
+      ctx.fillStyle = A(C.fg, 0.26);
+      ctx.fillRect(cx + cw * 0.1, cy + ch * 0.4, cw * 0.62 * l1, 4);
+      ctx.fillStyle = A(C.fg, 0.18);
+      ctx.fillRect(cx + cw * 0.1, cy + ch * 0.52, cw * 0.44 * l2, 4);
+
+      /* tombol pil */
+      const btn = at(tt, 1.3, 0.4);
+      if (btn > 0) {
+        const bw = cw * 0.28 * btn;
+        const bh = ch * 0.15;
+        const bx = cx + cw * 0.9 - bw;
+        const by = cy + ch * 0.74;
+        rr(bx, by, bw, bh, bh / 2);
+        ctx.fillStyle = A(C.brand, 0.16 * btn);
+        ctx.fill();
+        ctx.strokeStyle = A(C.brand, 0.7 * btn);
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
-        ctx.fillStyle = A(i % 3 === 0 ? C.brand : C.fg, 0.9);
-        ctx.beginPath(); ctx.arc(q[0], q[1], 2.1, 0, Math.PI * 2); ctx.fill();
-      });
-      /* titik pemimpin saat menggambar */
-      if (drawP < 1) {
-        const q = bez(drawP);
-        ctx.fillStyle = A(C.brand, 0.95);
-        ctx.beginPath(); ctx.arc(q[0], q[1], 3, 0, Math.PI * 2); ctx.fill();
+        ctx.stroke();
       }
-      /* jangkar berdenyut */
-      const pu = 2.5 + (reduce ? 0 : Math.sin(t * 3) * 1.1);
-      ctx.fillStyle = A(C.fg, 0.85);
-      ctx.fillRect(P0[0] - pu, P0[1] - pu, pu * 2, pu * 2);
-      if (drawP >= 1) ctx.fillRect(P1[0] - pu, P1[1] - pu, pu * 2, pu * 2);
-      readout(ctx, fase, w * 0.06, h - 10);
+      ctx.restore();
+
+      /* pilihan: kotak putus-putus + empat handle sudut */
+      const sel = at(tt, 1.75, 0.5);
+      if (sel > 0) {
+        const m = 4 + (1 - sel) * 6;
+        ctx.strokeStyle = A(C.brand, 0.85 * sel);
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.lineDashOffset = -t * 12;
+        rr(cx - m, cy - m, cw + m * 2, ch + m * 2, r + 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = A(C.brand, 0.9 * sel);
+        const hs = 3.5;
+        const corners: [number, number][] = [
+          [cx - m, cy - m], [cx + cw + m, cy - m],
+          [cx - m, cy + ch + m], [cx + cw + m, cy + ch + m],
+        ];
+        for (const c of corners) ctx.fillRect(c[0] - hs / 2, c[1] - hs / 2, hs, hs);
+      }
+
+      /* ukuran jarak kiri ala inspect */
+      const dim = at(tt, 2.1, 0.5);
+      const x1 = ax + 2;
+      const x2 = cx - 8;
+      if (dim > 0.05 && x2 - x1 > 20) {
+        const mx = x1 + (x2 - x1) * dim;
+        const my = cy + ch * 0.5;
+        ctx.strokeStyle = A(C.mute, 0.6);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(mx, my); ctx.lineTo(x2, my);
+        ctx.moveTo(x1, my - 4); ctx.lineTo(x1, my + 4);
+        ctx.moveTo(x2, my - 4); ctx.lineTo(x2, my + 4);
+        ctx.stroke();
+        ctx.fillStyle = A(C.mute, 0.6);
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 3); ctx.lineTo(mx + 4, my); ctx.lineTo(mx, my + 3);
+        ctx.fill();
+        if (dim > 0.9) readout(ctx, '24', x1, my - 6);
+      }
+
+      /* sorotan kursor: komponen terkecil di bawah pointer */
+      if (pt && pt.x > cx && pt.x < cx + cw && pt.y > cy && pt.y < cy + ch) {
+        const boxes: [number, number, number, number][] = [
+          [cx, cy, cw, ch * 0.24],
+          [cx + cw * 0.08, cy + ch * 0.34, cw * 0.74, ch * 0.28],
+          [cx + cw * 0.56, cy + ch * 0.7, cw * 0.36, ch * 0.24],
+        ];
+        let pick = boxes[0];
+        for (const b of boxes) {
+          if (pt.x > b[0] && pt.x < b[0] + b[2] && pt.y > b[1] && pt.y < b[1] + b[3]) pick = b;
+        }
+        ctx.strokeStyle = A(C.brand, 0.9);
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(pick[0], pick[1], pick[2], pick[3]);
+      }
+
+      ctx.globalAlpha = 1;
+      readout(ctx, 'komponen · grid 8', ax, h - 8);
     };
   },
-  /* Oscilloscope hidup: sinyal bergulir terus dari kanan ke kiri (deterministik
-     dari waktu, tanpa buffer), garis bantu, tick minor bergulir, penanda puncak,
-     readout puncak nyata. Kursor menjadi probe: crosshair pada X-nya dengan
-     titik nilai di kurva */
+  /* Dasbor performa hidup: cincin skor ala audit yang terisi sekali lalu
+     berdenyut di ujungnya, ditemani histogram frame-time yang mengalir —
+     batang di atas anggaran menyala aksen. Kursor jadi probe per batang. */
   perf() {
-    const phase = Math.random() * 9;
-    const sample = (i: number) =>
-      0.5 + 0.3 * Math.sin(i * 0.055 + phase) + 0.14 * Math.sin(i * 0.021 + 1.7 + phase) + 0.05 * Math.sin(i * 0.13 + 0.5);
+    const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);
     return (ctx, w, h, t, pt) => {
-      const m = w * 0.07;
-      const midY = h * 0.48, amp = h * 0.27;
-      const span = 46;
-      const off = t * 7;
-      const vy = (x: number) => midY - (sample(off + ((x - m) / (w - 2 * m)) * span) - 0.5) * amp * 2;
-      /* garis bantu horizontal */
-      ctx.strokeStyle = A(C.mute, 0.14);
-      ctx.lineWidth = 1;
-      for (const f of [-0.6, 0, 0.6]) {
-        const y = midY - f * amp;
-        ctx.beginPath(); ctx.moveTo(m, y); ctx.lineTo(w - m, y); ctx.stroke();
-      }
-      /* tick minor bergulir di dasar */
-      const tw = w - 2 * m;
-      ctx.strokeStyle = A(C.mute, 0.3);
-      for (let k = -1; k < tw / 26 + 1; k++) {
-        const x = m + ((k * 26 - t * 30) % tw + tw) % tw;
-        ctx.beginPath(); ctx.moveTo(x, h * 0.86); ctx.lineTo(x, h * 0.86 + 4); ctx.stroke();
-      }
-      /* kurva sinyal */
+      const pad = Math.max(10, Math.min(w, h) * 0.09);
+      const x0 = pad;
+      const aw = w - pad * 2;
+      const ah = h - pad * 2 - 15;
+      const R = Math.min(ah * 0.44, aw * 0.2);
+      const gx = x0 + R + 1;
+      const gy = pad + ah * 0.5;
+      const A0 = Math.PI * 0.75;
+      const SWEEP = Math.PI * 1.5;
+      const score = reduce ? 0.98 : easeOut(clamp(t / 1.4, 0, 1)) * 0.98;
+
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(3, R * 0.1);
+      ctx.strokeStyle = A(C.mute, 0.16);
       ctx.beginPath();
-      ctx.moveTo(m, vy(m));
-      for (let x = m + 2; x <= w - m; x += 2) ctx.lineTo(x, vy(x));
-      ctx.strokeStyle = A(C.brand, 0.9);
-      ctx.lineWidth = 1.6;
+      ctx.arc(gx, gy, R, A0, A0 + SWEEP);
       ctx.stroke();
-      /* isian tipis di bawah kurva */
-      ctx.lineTo(w - m, h * 0.86);
-      ctx.lineTo(m, h * 0.86);
-      ctx.closePath();
-      ctx.fillStyle = A(C.brand, 0.07);
+
+      if (score > 0.002) {
+        ctx.strokeStyle = A(C.brand, 0.9);
+        ctx.beginPath();
+        ctx.arc(gx, gy, R, A0, A0 + SWEEP * score);
+        ctx.stroke();
+      }
+
+      /* titik di ujung busur berdenyut */
+      const ang = A0 + SWEEP * score;
+      const pulse = reduce ? 0 : Math.sin(t * 2.4) * R * 0.012;
+      ctx.fillStyle = A(C.brand, 0.9);
+      ctx.beginPath();
+      ctx.arc(gx + Math.cos(ang) * R, gy + Math.sin(ang) * R, Math.max(1.6, R * 0.055 + pulse), 0, Math.PI * 2);
       ctx.fill();
-      /* penanda puncak: titik tertinggi terlihat */
-      let peakV = -1, peakX = m;
-      for (let x = m; x <= w - m; x += 2) {
-        const v = sample(off + ((x - m) / (w - 2 * m)) * span);
-        if (v > peakV) { peakV = v; peakX = x; }
-      }
-      const py = midY - (peakV - 0.5) * amp * 2;
-      ctx.strokeStyle = A(C.mute, 0.3);
-      ctx.setLineDash([2, 4]);
-      ctx.beginPath(); ctx.moveTo(m, py); ctx.lineTo(w - m, py); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = A(C.fg, 0.9);
-      ctx.beginPath(); ctx.arc(peakX, py, 2.4, 0, Math.PI * 2); ctx.fill();
-      /* probe kursor */
-      if (pt && pt.x > m && pt.x < w - m) {
-        const cy = vy(pt.x);
-        ctx.strokeStyle = A(C.mute, 0.4);
-        ctx.beginPath(); ctx.moveTo(pt.x, h * 0.12); ctx.lineTo(pt.x, h * 0.86); ctx.stroke();
-        ctx.fillStyle = A(C.brand, 0.95);
-        ctx.beginPath(); ctx.arc(pt.x, cy, 3.4, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = A(C.brand, 0.5);
+
+      /* angka skor */
+      const fs = Math.max(13, Math.round(R * 0.58));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `600 ${fs}px "Geist", ui-sans-serif, sans-serif`;
+      ctx.fillStyle = A(C.fg, 0.92);
+      ctx.fillText(String(Math.round(score * 100)), gx, gy - fs * 0.1);
+      ctx.font = '500 9px ' + MONO;
+      ctx.fillStyle = A(C.mute, 0.7);
+      ctx.fillText('skor', gx, gy + fs * 0.55);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      /* histogram frame-time di kanan */
+      const bx = gx + R + pad * 1.1;
+      const bw = w - pad - bx;
+      if (bw > 46) {
+        const bh = ah * 0.74;
+        const by = pad + (ah - bh) * 0.5;
+        const budget = 16.7;
+        const maxMs = 26;
+        const budgetY = by + bh - (budget / maxMs) * bh;
+
+        ctx.setLineDash([2, 4]);
+        ctx.strokeStyle = A(C.mute, 0.32);
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(pt.x, cy, 6.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx, budgetY); ctx.lineTo(bx + bw, budgetY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const step = Math.max(5, Math.round(bw / 46));
+        const barW = Math.max(2, step - 3);
+        const sample = (x: number) =>
+          9 + 5 * Math.sin(x * 0.055 - t * 2.4)
+          + 2.6 * Math.sin(x * 0.021 + t * 1.4)
+          + 1.4 * Math.sin(x * 0.16 - t * 4.1);
+        let sum = 0;
+        let count = 0;
+        let hot = -1;
+        for (let x = bx; x < bx + bw; x += step) {
+          const v = clamp(sample(x), 4, maxMs);
+          sum += v;
+          count++;
+          const hgt = (v / maxMs) * bh;
+          ctx.fillStyle = v > budget ? A(C.brand, 0.8) : A(C.fg, 0.24);
+          ctx.fillRect(x, by + bh - hgt, barW, hgt);
+          if (pt && pt.x >= x && pt.x < x + step && pt.y >= by - 6 && pt.y <= by + bh) hot = x;
+        }
+
+        /* probe kursor */
+        if (hot >= 0) {
+          const mid = hot + step / 2;
+          const v = clamp(sample(hot), 4, maxMs);
+          ctx.strokeStyle = A(C.brand, 0.5);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(mid, by); ctx.lineTo(mid, by + bh); ctx.stroke();
+          ctx.font = '500 9px ' + MONO;
+          ctx.fillStyle = A(C.brand, 0.9);
+          ctx.fillText(v.toFixed(0) + ' ms', Math.min(hot + 4, bx + bw - 28), by - 4);
+        }
+
+        const avg = count ? sum / count : 0;
+        const fps = avg > 0 ? Math.round(1000 / avg) : 0;
+        ctx.lineCap = 'butt';
+        readout(ctx, fps + ' fps · ' + avg.toFixed(1) + ' ms', x0, h - 8);
+      } else {
+        ctx.lineCap = 'butt';
+        readout(ctx, 'skor ' + Math.round(score * 100), x0, h - 8);
       }
-      /* readout: indikator hidup + puncak nyata */
-      const live = reduce ? 0.7 : 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3));
-      ctx.fillStyle = A(C.brand, live);
-      ctx.beginPath(); ctx.arc(m + 3, h - 13, 2.6, 0, Math.PI * 2); ctx.fill();
-      readout(ctx, 'puncak ' + peakV.toFixed(2), m + 11, h - 10);
     };
   },
   /* Sampul proyek: tekstur grid halus + bracket pojok (aksen) di belakang monogram (statis) */
@@ -495,36 +583,12 @@ if (canvases.length) {
   new ResizeObserver(size).observe(canvases[0].parentElement!);
 
   const render = (t: number) => painters.forEach(({ host, canvas, ctx, draw }) => {
+    if (!draw) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(canvas.width / canvas.clientWidth || 1, 0, 0, canvas.height / canvas.clientHeight || 1, 0, 0);
     draw(ctx, canvas.clientWidth, canvas.clientHeight, t, pts.get(host) ?? null);
   });
-
-  /* Tilt kartu mengikuti pointer: maks 3 derajat, dilembutkan tiap frame */
-  const tilts: { el: Element; rx: number; ry: number; tx: number; ty: number }[] = [];
-  if (fine && !reduce) {
-    for (const { host } of painters) {
-      const card = host.closest('.cap-card');
-      if (!card) continue;
-      const st = { el: card, rx: 0, ry: 0, tx: 0, ty: 0 };
-      tilts.push(st);
-      card.addEventListener('pointermove', (e) => {
-        const r = card.getBoundingClientRect();
-        st.tx = (((e.clientY - r.top) / r.height - 0.5) * -6);
-        st.ty = (((e.clientX - r.left) / r.width - 0.5) * 6);
-      });
-      card.addEventListener('pointerleave', () => { st.tx = 0; st.ty = 0; });
-    }
-  }
-  const applyTilt = () => {
-    for (const s of tilts) {
-      s.rx += (s.tx - s.rx) * 0.12;
-      s.ry += (s.ty - s.ry) * 0.12;
-      (s.el as HTMLElement).style.transform =
-        s.rx === 0 && s.ry === 0 ? '' : `perspective(900px) rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg)`;
-    }
-  };
 
   new MutationObserver(() => { theme(); render(0); }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
@@ -536,7 +600,6 @@ if (canvases.length) {
     const t0 = performance.now();
     const tick = () => {
       render((performance.now() - t0) / 1000);
-      applyTilt();
       raf = requestAnimationFrame(tick);
     };
     /* raf hidup selama ada satu host terlihat; tiap host diamati sendiri */

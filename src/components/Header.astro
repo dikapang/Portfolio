@@ -24,7 +24,7 @@ const brandName = site.name || 'Portfolio';
       <span class="roll-a">Menu</span>
       <span class="roll-b">Tutup</span>
     </em>
-    <span class="lines" aria-hidden="true"><i></i><i></i></span>
+    <span class="lines" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>
 </header>
 
@@ -72,7 +72,7 @@ const brandName = site.name || 'Portfolio';
   /* tombol menu: teks bergulir Menu/Tutup + dua garis */
   .menu-btn {
     display: flex; align-items: center; gap: .5rem;
-    margin: 1.1rem 2rem 0 0; padding: .5rem .35rem;
+    margin: 1.1rem 2rem 0 auto; padding: .5rem .35rem;
     background: none; border: 0; cursor: pointer;
     color: var(--foreground);
   }
@@ -87,9 +87,15 @@ const brandName = site.name || 'Portfolio';
   :global([data-menu-open="true"]) .roll-a { transform: translateY(-105%); }
   :global([data-menu-open="true"]) .roll-b { transform: translateY(0); }
   .lines { display: grid; gap: 4px; width: 26px; }
-  .lines i { display: block; height: 1.5px; background: var(--foreground); transition: transform .55s var(--ease-out); transform-origin: center; }
-  :global([data-menu-open="true"]) .lines i:first-child { transform: translateY(2.75px) rotate(45deg); }
-  :global([data-menu-open="true"]) .lines i:last-child { transform: translateY(-2.75px) rotate(-45deg); }
+  .lines i {
+    display: block; height: 1.5px; width: 100%;
+    background: var(--foreground); border-radius: 999px;
+    transform-origin: center;
+    transition: transform .45s var(--ease-out), opacity .25s var(--ease-out);
+  }
+  :global([data-menu-open="true"]) .lines i:first-child { transform: translateY(5.5px) rotate(45deg); }
+  :global([data-menu-open="true"]) .lines i:nth-child(2) { opacity: 0; transform: scaleX(.4); }
+  :global([data-menu-open="true"]) .lines i:last-child { transform: translateY(-5.5px) rotate(-45deg); }
 
   /* overlay menu fullscreen */
   .menu-overlay {
@@ -101,6 +107,8 @@ const brandName = site.name || 'Portfolio';
     clip-path: inset(0 0 100% 0);
     transition: clip-path .7s var(--ease-out), visibility 0s linear .7s;
     visibility: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .menu-overlay[data-state="open"] {
     clip-path: inset(0 0 0% 0);
@@ -132,6 +140,13 @@ const brandName = site.name || 'Portfolio';
   .menu-overlay[data-state="open"] .menu-foot { opacity: 1; }
   .menu-mail { font-size: .9375rem; font-weight: 500; color: var(--brand-text); }
   .menu-meta { font-size: .8125rem; color: var(--muted-foreground); }
+
+  @media (max-width: 639px) {
+    .menu-link { grid-template-columns: auto minmax(0, 1fr); gap: .875rem; }
+    .menu-note { display: none; }
+    .menu-inner { gap: 2rem; }
+    .socials { display: none; }
+  }
 </style>
 
 <script>

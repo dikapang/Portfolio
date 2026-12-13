@@ -204,8 +204,8 @@ function init(): void {
   const r3 = buildRidge(nearProfile, -32, '--ridge-3');
   const r4 = buildRidge(frontProfile, -20, '--ridge-4');
 
-  /* ---------- tebing pendaki di kiri: massif gelap dengan tebing curam,
-     siluet pendaki (ransel + tangan ke dahi) berdiri di puncaknya ---------- */
+  /* ---------- tebing di kiri: massif gelap dengan tebing curam, tempat
+     siluet traveler berdiri menghadap matahari terbenam ---------- */
   const cliffProfile = (x: number) => {
     if (x <= -8) return 5.05 + ridged(x, 0.85, 0.4, 0.3) + ridged(x, 0.23, 2.0, 0.5);
     if (x <= -5.6) {
@@ -215,27 +215,70 @@ function init(): void {
     return -15;
   };
   const cliffMesh = buildRidge(cliffProfile, -10, '--cliff');
-  const hiker = new THREE.Group();
+
+  /* traveler di puncak tebing: manusia dari belakang, ransel di punggung,
+     menghadap matahari terbenam */
+  const traveler = new THREE.Group();
   {
-    const shape = new THREE.Shape();
-    const P: [number, number][] = [
-      [-0.16, 0], [-0.12, 0.4], [-0.26, 0.52], [-0.3, 0.72], [-0.14, 0.74],
-      [-0.06, 0.8], [0.14, 1.02], [0.2, 0.95], [0.05, 0.72], [0.02, 0.44],
-      [0.1, 0.42], [0.18, 0.04], [0.08, 0],
-    ];
-    shape.moveTo(P[0][0], P[0][1]);
-    for (let i = 1; i < P.length; i++) shape.lineTo(P[i][0], P[i][1]);
-    shape.closePath();
-    const cc = rgb('--cliff');
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(cc[0] / 255, cc[1] / 255, cc[2] / 255) });
-    const body = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
-    const head = new THREE.Mesh(new THREE.CircleGeometry(0.095, 20), mat);
-    head.position.set(0.055, 0.9, 0);
-    hiker.add(body, head);
+    const tone = (token: string) => {
+      const c = rgb(token);
+      return new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255);
+    };
+    const bodyMat = new THREE.MeshBasicMaterial({ color: tone('--cliff') });
+    const packMat = new THREE.MeshBasicMaterial({ color: tone('--ridge-4') });
+    const gearMat = new THREE.MeshBasicMaterial({ color: tone('--ridge-3') });
+
+    const poly = (pts: [number, number][], mat: THREE.Material, z = 0) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+      shape.closePath();
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+      mesh.position.z = z;
+      return mesh;
+    };
+
+    /* kaki melangkah ringan, badan meruncing ke pinggang, lengan rileks */
+    traveler.add(
+      poly([[-0.16, 0], [-0.035, 0], [-0.05, 0.45], [-0.17, 0.45]], bodyMat),
+      poly([[0.04, 0], [0.165, 0], [0.175, 0.45], [0.055, 0.45]], bodyMat),
+      poly([[-0.19, 0.43], [0.19, 0.43], [0.23, 0.8], [-0.23, 0.8]], bodyMat, 0.002),
+      poly([[-0.245, 0.46], [-0.185, 0.47], [-0.2, 0.79], [-0.255, 0.77]], bodyMat, 0.004),
+      poly([[0.185, 0.47], [0.245, 0.46], [0.255, 0.77], [0.2, 0.79]], bodyMat, 0.004),
+    );
+
+    /* ransel: badan membulat, dua tali bahu, matras digulung di atasnya */
+    const pack = new THREE.Shape();
+    const PL = -0.2, PR = 0.2, PB = 0.47, PT = 0.8, PRD = 0.055;
+    pack.moveTo(PL + PRD, PB);
+    pack.lineTo(PR - PRD, PB);
+    pack.quadraticCurveTo(PR, PB, PR, PB + PRD);
+    pack.lineTo(PR, PT - PRD);
+    pack.quadraticCurveTo(PR, PT, PR - PRD, PT);
+    pack.lineTo(PL + PRD, PT);
+    pack.quadraticCurveTo(PL, PT, PL, PT - PRD);
+    pack.lineTo(PL, PB + PRD);
+    pack.quadraticCurveTo(PL, PB, PL + PRD, PB);
+    const packMesh = new THREE.Mesh(new THREE.ShapeGeometry(pack), packMat);
+    packMesh.position.z = 0.02;
+    traveler.add(
+      packMesh,
+      poly([[-0.13, 0.49], [-0.101, 0.49], [-0.097, 0.86], [-0.126, 0.86]], gearMat, 0.03),
+      poly([[0.101, 0.49], [0.13, 0.49], [0.126, 0.86], [0.097, 0.86]], gearMat, 0.03),
+      poly([[-0.16, 0.795], [0.16, 0.795], [0.16, 0.875], [-0.16, 0.875]], packMat, 0.04),
+      poly([[0.2, 0.51], [0.25, 0.51], [0.25, 0.69], [0.2, 0.69]], gearMat, 0.025),
+    );
+
+    /* kepala tanpa wajah: sosok membelakangi kamera */
+    const head = new THREE.Mesh(new THREE.CircleGeometry(0.088, 24), bodyMat);
+    head.position.set(0.005, 0.925, 0.05);
+    traveler.add(head);
+
     const baseY = cliffProfile(-10.6);
-    hiker.position.set(-10.6, baseY - 0.03, -9.8);
-    hiker.scale.setScalar(2.4);
-    scene.add(hiker);
+    traveler.position.set(-10.6, baseY - 0.02, -9.8);
+    traveler.rotation.z = -0.02;
+    traveler.scale.setScalar(2.6);
+    scene.add(traveler);
   }
 
   /* ---------- kawanan burung: siluet lima titik yang mengepak ---------- */
@@ -298,7 +341,7 @@ function init(): void {
     { obj: r3, k: 0.85, sk: 2.2, baseX: 0, baseY: 0 },
     { obj: r4, k: 1.35, sk: 3.3, baseX: 0, baseY: 0 },
     { obj: cliffMesh, k: 2.0, sk: 4.6, baseX: 0, baseY: 0 },
-    { obj: hiker, k: 2.0, sk: 4.6, baseX: hiker.position.x, baseY: hiker.position.y },
+    { obj: traveler, k: 2.0, sk: 4.6, baseX: traveler.position.x, baseY: traveler.position.y },
   ];
 
   const resize = () => {
