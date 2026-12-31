@@ -1,0 +1,38 @@
+[
+ {
+  "prompt": "improvisasi design website portfolio, lebih user friendly dan responsive di multi platform",
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "ledge hero + pinned profile chapter + featured work grid + capability cards + two-column CTA",
+  "theme": "locked design.md (dusk single-mode, Geist, one orange accent)",
+  "axes": {
+   "hero": "ledge",
+   "nav": "edge-aligned wordmark and menu",
+   "footer": "three columns identity pages links",
+   "work": "featured grid",
+   "cta": "two-column",
+   "surface": "warm near-black"
+  },
+  "hero": "ledge",
+  "nav": "edge-aligned, wordmark + satu aksi",
+  "footer": "tiga kolom, identitas + halaman + tautan",
+  "imagery": "real project screenshots framed 2:1 matte",
+  "photos": [],
+  "sections": [
+   "hero + project index",
+   "pinned profile",
+   "selected work",
+   "capabilities",
+   "contact CTA",
+   "footer"
+  ],
+  "signature": "dusk ledge landscape with pinned profile chapter",
+  "waived": [
+   "dismissed 77 project detail page"
+  ],
+  "fingerprint": "ledge-featured-grid-two-col-cta",
+  "entry": "redesign full: featured work cards, two-column CTA, unified gutters, 44px touch targets, skip link, hero scrim",
+  "date": "2026-12-31"
+ }
+]

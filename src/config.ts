@@ -29,7 +29,7 @@ export const site = {
   tagline:
     "Membangun web modern, interaktif, dan responsif dengan fokus desain dan performa.",
   status: "Terbuka untuk proyek baru",
-  email: "dikaphangestu@gmail.com",
+  email: "pangestudika346@gmail.com",
   location: "Malang, Indonesia",
   links: [
     { label: "GitHub", href: "https://github.com/Kay2fd" },
@@ -47,7 +47,7 @@ export const projects: Project[] = [
     year: "2025",
     description: [
       "Template landing page responsif untuk perusahaan fiktif penyedia hosting server game. Dibangun dengan React, Vite, dan Tailwind CSS, template ini menyajikan antarmuka yang ramping dan penuh tampilan gaming.",
-      "Fokus proyek ini adalah kecepatan render dan fleksibilitas komponen — setiap bagian dapat dipakai ulang dan disesuaikan untuk klien nyata.",
+      "Fokus proyek ini adalah kecepatan render dan fleksibilitas komponen: setiap bagian dapat dipakai ulang dan disesuaikan untuk klien nyata.",
     ],
     href: "/projek/game-hosting-template-company",
     external: "https://game-host-app.vercel.app",
@@ -62,7 +62,7 @@ export const projects: Project[] = [
     year: "2025",
     description: [
       "Audithink adalah aplikasi audit internal menyeluruh untuk menyederhanakan dan mempercepat proses audit dalam lingkungan perusahaan melalui digitalisasi menyeluruh.",
-      "Sistem mencakup seluruh siklus hidup audit — perencanaan, pelaksanaan, dokumentasi, dan pelaporan — dalam satu alur kerja digital. Auditor dapat mengelola jadwal, melacak temuan, menugaskan pekerjaan, dan menyusun laporan terstruktur.",
+      "Sistem mencakup seluruh siklus hidup audit (perencanaan, pelaksanaan, dokumentasi, dan pelaporan) dalam satu alur kerja digital. Auditor dapat mengelola jadwal, melacak temuan, menugaskan pekerjaan, dan menyusun laporan terstruktur.",
       "Dengan meminimalkan prosedur manual, aplikasi ini menurunkan beban operasional sekaligus meningkatkan kepatuhan dan ketertelusuran.",
     ],
     href: "/projek/antam-audithink",
@@ -127,6 +127,20 @@ export const projects: Project[] = [
     image: "/images/projects/ptpn-audithink.png",
     badges: ["React", "TypeScript", "Bootstrap", "Laravel"],
   },
+  {
+    title: "Dahana E-Audit",
+    summary:
+      "Platform tunggal fungsi audit internal PT DAHANA (Persero).",
+    kind: "Aplikasi internal",
+    year: "2026",
+    description: [
+      "E-Audit PT DAHANA adalah platform tunggal fungsi audit internal: perencanaan, penugasan, pelaksanaan, pelaporan, hingga monitoring tindak lanjut dan penjaminan kualitas.",
+      "Seluruh proses terstandarisasi, akuntabel, dan tertelusur dengan audit trail yang tidak dapat diubah. Aplikasi tersedia di web dan mobile, dengan masuk lewat akun Google atau username dan password.",
+    ],
+    href: "/projek/dahana-e-audit",
+    image: "/images/projects/dahana-e-audit.png",
+    badges: ["PKPT", "KKPA & KKA", "LHA", "Monitoring Tindak Lanjut", "QAIP"],
+  },
 ];
 
 /* Dipetakan dari "What I Do" portfolio lama (6 item) ke 4 kartu */
@@ -173,7 +187,6 @@ export const funFacts: string[] = [
   "Magang Frontend Developer di startup teknologi",
   "Gitar & drum",
   "Pendaki gunung",
-  "Pembaca rajin",
   "Penikmat kopi",
 ];
 

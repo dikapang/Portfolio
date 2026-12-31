@@ -45,6 +45,21 @@ button { cursor: pointer; }
   border-radius: var(--radius-sm);
 }
 
+/* Lompat ke konten: tautan pertama untuk pengguna papan ketik, tersembunyi
+   sampai difokus, tanpa menggeser tata letak */
+.skip-link {
+  position: fixed; top: .75rem; left: .75rem; z-index: 300;
+  display: inline-flex; align-items: center; height: 2.75rem; padding-inline: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--primary); color: var(--primary-foreground);
+  font-size: .875rem; font-weight: 500;
+  transform: translateY(-160%);
+  transition: transform .2s var(--ease-out);
+}
+.skip-link:focus-visible { transform: none; }
+/* Sasaran lompatan tidak perlu ring sendiri; tautannya sudah menunjukkan fokus */
+main:focus { outline: none; }
+
 /* Tipografi — Geist untuk semuanya, Geist Mono hanya untuk kode dan angka indeks.
    Heading satu weight satu warna; tidak ada kata beraksen, tidak ada eyebrow. */
 .display { font-size: clamp(2.75rem, 6.6vw, 5.25rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.02; text-wrap: balance; }
@@ -127,8 +142,7 @@ a.badge-outline:hover { background: var(--accent); }
 a.card:hover { border-color: color-mix(in oklch, var(--foreground) 22%, transparent); box-shadow: var(--shadow-md); }
 
 /* Layout dasar */
-.container { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: 1.25rem; }
-@media (min-width: 768px) { .container { padding-inline: 2rem; } }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .section { padding-block: clamp(5rem, 10vw, 8rem); }
 .section-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; max-width: 46rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
 .section-head .h2 { margin-top: calc(-.25rem); }
@@ -188,16 +202,12 @@ a:hover .link-arrow svg { transform: translateX(3px); }
 
 /* Responsive detail */
 @media (max-width: 639px) {
-  .btn { white-space: normal; text-align: center; }
   .hero .actions, .cta .actions { flex-direction: column; align-items: stretch; width: 100%; }
   .hero .actions .btn, .cta .actions .btn { width: 100%; }
 }
-@media (max-width: 479px) {
-  .display, .h1, .h2 { -webkit-hyphens: auto; hyphens: auto; }
-}
 @media (pointer: coarse) {
   .btn { min-height: 2.75rem; }
-  .btn-sm { min-height: 2.5rem; }
+  .btn-sm { min-height: 2.75rem; }
   .btn-link { min-height: 0; }
 }
 

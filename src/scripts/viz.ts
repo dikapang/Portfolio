@@ -572,23 +572,33 @@ if (canvases.length) {
     return { host, canvas, ctx, draw };
   }).filter((p) => p.draw);
 
-  const size = () => painters.forEach(({ canvas }) => {
-    const r = canvas.parentElement!.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return;
-    const d = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = r.width * d; canvas.height = r.height * d;
-    canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
-  });
-  size();
-  new ResizeObserver(size).observe(canvases[0].parentElement!);
+  const t0 = performance.now();
+  const now = () => (performance.now() - t0) / 1000;
 
   const render = (t: number) => painters.forEach(({ host, canvas, ctx, draw }) => {
     if (!draw) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 2 || h < 2) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(canvas.width / canvas.clientWidth || 1, 0, 0, canvas.height / canvas.clientHeight || 1, 0, 0);
-    draw(ctx, canvas.clientWidth, canvas.clientHeight, t, pts.get(host) ?? null);
+    ctx.setTransform(canvas.width / w || 1, 0, 0, canvas.height / h || 1, 0, 0);
+    draw(ctx, w, h, t, pts.get(host) ?? null);
   });
+
+  const size = () => {
+    painters.forEach(({ canvas }) => {
+      const r = canvas.parentElement!.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      const d = Math.min(devicePixelRatio || 1, 2);
+      canvas.width = r.width * d; canvas.height = r.height * d;
+      canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
+    });
+    /* Ukuran ulang mengosongkan kanvas: gambar ulang saat itu juga supaya
+       kartu tidak pernah tampil sebagai kotak kosong. */
+    render(reduce ? 2 : now());
+  };
+  size();
+  new ResizeObserver(size).observe(canvases[0].parentElement!);
 
   new MutationObserver(() => { theme(); render(0); }).observe(root, { attributes: true, attributeFilter: ['class'] });
 
@@ -597,9 +607,8 @@ if (canvases.length) {
     /* statis: satu gambar final saja */
   } else {
     let raf = 0;
-    const t0 = performance.now();
     const tick = () => {
-      render((performance.now() - t0) / 1000);
+      render(now());
       raf = requestAnimationFrame(tick);
     };
     /* raf hidup selama ada satu host terlihat; tiap host diamati sendiri */
@@ -610,8 +619,12 @@ if (canvases.length) {
     };
     for (const { host } of painters) {
       new IntersectionObserver(([e]) => {
-        if (e.isIntersecting) visible.add(host);
-        else visible.delete(host);
+        if (e.isIntersecting) {
+          visible.add(host);
+          /* gambar satu bingkai saat kartu masuk layar supaya panel tidak
+             pernah kosong walau rAF tertunda (tab latar, muat lambat) */
+          render(now());
+        } else visible.delete(host);
         sync();
       }).observe(host);
     }

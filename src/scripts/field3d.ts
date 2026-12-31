@@ -335,13 +335,13 @@ function init(): void {
      (sunrise) selama fase pin ---------- */
   const parallax: { obj: THREE.Object3D; k: number; sk: number; baseX: number; baseY: number }[] = [
     { obj: skyMesh, k: 0.05, sk: 0, baseX: 0, baseY: 6 },
-    { obj: sun, k: 0.16, sk: -0.9, baseX: sun.position.x, baseY: sun.position.y },
-    { obj: r1, k: 0.28, sk: 0.6, baseX: 0, baseY: 0 },
-    { obj: r2, k: 0.5, sk: 1.3, baseX: 0, baseY: 0 },
-    { obj: r3, k: 0.85, sk: 2.2, baseX: 0, baseY: 0 },
-    { obj: r4, k: 1.35, sk: 3.3, baseX: 0, baseY: 0 },
-    { obj: cliffMesh, k: 2.0, sk: 4.6, baseX: 0, baseY: 0 },
-    { obj: traveler, k: 2.0, sk: 4.6, baseX: traveler.position.x, baseY: traveler.position.y },
+    { obj: sun, k: 0.16, sk: -1.5, baseX: sun.position.x, baseY: sun.position.y },
+    { obj: r1, k: 0.28, sk: 0.9, baseX: 0, baseY: 0 },
+    { obj: r2, k: 0.5, sk: 2.0, baseX: 0, baseY: 0 },
+    { obj: r3, k: 0.85, sk: 3.4, baseX: 0, baseY: 0 },
+    { obj: r4, k: 1.35, sk: 5.0, baseX: 0, baseY: 0 },
+    { obj: cliffMesh, k: 2.0, sk: 7.2, baseX: 0, baseY: 0 },
+    { obj: traveler, k: 2.0, sk: 7.2, baseX: traveler.position.x, baseY: traveler.position.y },
   ];
 
   const resize = () => {

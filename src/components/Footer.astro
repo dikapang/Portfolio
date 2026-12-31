@@ -1,9 +1,20 @@
 ---
 import Icon from './Icon.astro';
-import { site } from '../config';
+import { site, projects, about, capabilities } from '../config';
 
 const year = new Date().getFullYear();
 const brandName = site.name || 'Portfolio';
+const hasContact = Boolean(site.email || site.links.length);
+
+/* Navigasi halaman di footer: semua tujuan yang benar-benar ada di halaman,
+   supaya pengunjung di ujung halaman tidak perlu membuka menu lagi. */
+const pageLinks: { href: string; label: string }[] = [
+  { href: '/', label: 'Beranda' },
+  ...(projects.length ? [{ href: '/#work', label: 'Pekerjaan' }] : []),
+  ...(capabilities.length ? [{ href: '/#services', label: 'Layanan' }] : []),
+  ...(about.length ? [{ href: '/#about', label: 'Profil' }] : []),
+  ...(hasContact ? [{ href: '/#contact', label: 'Kontak' }] : []),
+];
 ---
 
 <footer class="site-footer">
@@ -25,9 +36,18 @@ const brandName = site.name || 'Portfolio';
       )}
     </div>
 
+    <nav aria-label="Halaman">
+      <h3 class="footer-h">Halaman</h3>
+      <ul class="footer-list">
+        {pageLinks.map((l) => (
+          <li><a href={l.href}>{l.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+
     {site.links.length > 0 && (
       <div>
-        <h4 class="footer-h">Tautan</h4>
+        <h3 class="footer-h">Tautan</h3>
         <ul class="footer-list">
           {site.links.map((l) => (
             <li><a href={l.href} target="_blank" rel="noopener">{l.label}</a></li>
@@ -40,34 +60,50 @@ const brandName = site.name || 'Portfolio';
   <div class="container">
     <div class="footer-bottom">
       <span>&copy; <span data-year>{year}</span> {brandName}</span>
+      <a class="to-top" href="#main">
+        Ke atas
+        <Icon name="arrow-up" />
+      </a>
     </div>
   </div>
 </footer>
 
 <style>
-  .site-footer { border-top: 1px solid var(--border); padding-block: 4rem 2rem; font-size: .875rem; }
-  .footer-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2.5rem 2rem; }
-  .footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
-  .brand { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
-  .footer-brand p { max-width: 36ch; line-height: 1.6; }
+  .site-footer { border-top: 1px solid var(--border); padding-block: 3rem 1.5rem; font-size: .875rem; }
+  .footer-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 2rem var(--col-gap); }
+  .footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: .375rem; }
+  .brand { display: inline-flex; align-items: center; min-height: 2rem; font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+  .footer-brand p { max-width: 36ch; line-height: 1.55; }
   .footer-line { display: flex; align-items: center; gap: .5rem; color: var(--muted-foreground); }
   .footer-line svg { width: .875rem; height: .875rem; flex-shrink: 0; }
   .footer-line a { transition: color .15s; }
   .footer-line a:hover { color: var(--foreground); }
-  .footer-h { margin-bottom: 1rem; font-size: .875rem; font-weight: 600; }
-  .footer-list { display: grid; gap: .625rem; }
-  .footer-list a { color: var(--muted-foreground); transition: color .15s; overflow-wrap: anywhere; }
+  @media (pointer: coarse) {
+    .footer-line a { display: inline-flex; align-items: center; min-height: 2.25rem; }
+  }
+  .footer-h { margin-bottom: .375rem; font-size: .875rem; font-weight: 600; }
+  .footer-list { display: grid; gap: 0; }
+  .footer-list a {
+    display: inline-flex; align-items: center; padding-block: .3rem;
+    color: var(--muted-foreground); transition: color .15s; overflow-wrap: anywhere;
+  }
   .footer-list a:hover { color: var(--foreground); }
   .footer-bottom {
-    display: flex; flex-wrap: wrap; justify-content: center; text-align: center;
-    margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem;
+    margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);
     font-size: .8125rem; color: var(--muted-foreground);
   }
-  @media (max-width: 767px) {
-    .footer-grid { grid-template-columns: minmax(0, 1fr); }
-  }
+  .to-top { display: inline-flex; align-items: center; gap: .375rem; padding-block: .35rem; transition: color .15s; }
+  .to-top svg { width: .875rem; height: .875rem; transition: transform .2s var(--ease-out); }
+  .to-top:hover { color: var(--foreground); }
+  .to-top:hover svg { transform: translateY(-3px); }
   @media (pointer: coarse) {
-    .footer-list a { display: inline-block; padding-block: .25rem; }
+    .footer-list a { padding-block: .55rem; }
+  }
+  @media (max-width: 767px) {
+    .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .footer-brand { grid-column: 1 / -1; }
+    .footer-bottom { justify-content: flex-start; }
   }
 </style>
 

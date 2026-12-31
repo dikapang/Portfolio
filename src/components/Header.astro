@@ -6,6 +6,7 @@ const hasContact = Boolean(site.email || site.links.length);
 const navLinks: { href: string; label: string; note: string }[] = [];
 if (projects.length) navLinks.push({ href: '/#work', label: 'Pekerjaan', note: 'Studi kasus terpilih' });
 if (about.length) navLinks.push({ href: '/#about', label: 'Profil', note: 'Siapa saya di balik kode' });
+if (site.email || site.links.length) navLinks.push({ href: '/#services', label: 'Layanan', note: 'Cara saya bekerja' });
 if (hasContact) navLinks.push({ href: '/#contact', label: 'Kontak', note: 'Mulai percakapan' });
 const brandName = site.name || 'Portfolio';
 ---
@@ -19,11 +20,7 @@ const brandName = site.name || 'Portfolio';
 
   <a class="brand" href="/">{brandName}</a>
 
-  <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu">
-    <em class="roll" aria-hidden="true">
-      <span class="roll-a">Menu</span>
-      <span class="roll-b">Tutup</span>
-    </em>
+  <button class="menu-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-menu" aria-label="Buka menu">
     <span class="lines" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>
 </header>
@@ -55,37 +52,36 @@ const brandName = site.name || 'Portfolio';
   .site-header a, .site-header button { pointer-events: auto; }
 
   /* pojok kiri: tautan sosial, senyap */
-  .socials { display: flex; gap: 1rem; padding: 1.5rem 0 0 1.75rem; }
+  .socials { display: flex; gap: .25rem; padding: 1.05rem 0 0 calc(var(--edge) - .75rem); }
   .socials a {
+    display: inline-flex; align-items: center; height: 2.75rem; padding-inline: .75rem;
     font-size: .8125rem; font-weight: 500; color: var(--muted-foreground);
-    transition: color .2s;
+    border-radius: var(--radius-md);
+    transition: color .2s, background-color .2s;
   }
-  .socials a:hover { color: var(--brand-text); }
+  .socials a:hover { color: var(--brand-text); background: color-mix(in oklch, var(--accent) 60%, transparent); }
   @media (max-width: 639px) { .socials { display: none; } }
 
-  /* brand di tengah atas, seperti Forge */
+  /* brand di tengah atas, seperti Forge; di ponsel menepi kiri supaya
+     tidak ada satu kolom kosong di kiri tombol menu */
   .brand {
-    position: absolute; top: 1.35rem; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 1.25rem; left: 50%; transform: translateX(-50%);
+    display: inline-flex; align-items: center; height: 2.5rem;
     font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; color: var(--foreground);
   }
+  @media (max-width: 639px) {
+    .brand { left: var(--gutter); transform: none; }
+  }
 
-  /* tombol menu: teks bergulir Menu/Tutup + dua garis */
+  /* tombol menu: ikon tiga garis saja (jadi X saat terbuka), bidang sentuh 44px */
   .menu-btn {
-    display: flex; align-items: center; gap: .5rem;
-    margin: 1.1rem 2rem 0 auto; padding: .5rem .35rem;
+    display: flex; align-items: center; justify-content: center;
+    min-width: 2.75rem; min-height: 2.75rem;
+    margin: .85rem var(--edge) 0 auto; padding: .25rem;
     background: none; border: 0; cursor: pointer;
     color: var(--foreground);
   }
   .menu-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: var(--radius-sm); }
-  .roll { position: relative; display: grid; overflow: clip; height: 1.8rem; font-size: .95rem; font-weight: 600; }
-  .roll span {
-    grid-area: 1 / 1; display: block; height: 1.8rem; line-height: 1.45;
-    padding: 0 .05em .1em 0;
-    transition: transform .55s var(--ease-out);
-  }
-  .roll-b { transform: translateY(115%); }
-  :global([data-menu-open="true"]) .roll-a { transform: translateY(-105%); }
-  :global([data-menu-open="true"]) .roll-b { transform: translateY(0); }
   .lines { display: grid; gap: 4px; width: 26px; }
   .lines i {
     display: block; height: 1.5px; width: 100%;
@@ -159,6 +155,7 @@ const brandName = site.name || 'Portfolio';
     overlay.dataset.state = open ? 'open' : 'closed';
     overlay.setAttribute('aria-hidden', String(!open));
     tg.setAttribute('aria-expanded', String(open));
+    tg.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
     document.documentElement.dataset.menuOpen = open ? 'true' : 'false';
     document.body.style.overflow = open ? 'hidden' : '';
   };

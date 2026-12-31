@@ -12,7 +12,7 @@ interface Props {
 
 const props = Astro.props;
 const baseName = site.name || 'Portfolio';
-const title = props.title ? `${props.title} — ${baseName}` : (site.name && site.role ? `${site.name} — ${site.role}` : `${baseName}`);
+const title = props.title ? `${props.title} | ${baseName}` : (site.name && site.role ? `${site.name}, ${site.role}` : `${baseName}`);
 const description = props.description || site.tagline || (site.name && site.role ? `Portfolio ${site.name}, ${site.role}.` : `Portfolio pribadi ${baseName}.`);
 ---
 
@@ -27,8 +27,10 @@ const description = props.description || site.tagline || (site.name && site.role
     <meta property="og:site_name" content={baseName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Situs bermode tunggal (senja): bilah peramban ponsel ikut warna latar,
+         bukan putih, supaya tepi atas tidak menyala saat halaman dibuka -->
+    <meta name="theme-color" content="#110604" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -39,7 +41,8 @@ const description = props.description || site.tagline || (site.name && site.role
       html, body { overflow-x: clip; }
     </style>
     <Header />
-    <main>
+    <a class="skip-link" href="#main">Lompat ke konten</a>
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />

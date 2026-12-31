@@ -1,5 +1,8 @@
-/* Hallmark · v2.0.0 · build: portfolio pribadi · system: locked design.md (referensi audit daya-arsana.com) · genre modern-minimal · job: hire me / lihat pekerjaan · nav: edge-aligned, wordmark + satu aksi · footer: dua kolom, identitas + tautan · hero: ledge (nama di langit senja, lanskap mengisi bawah layar) */
-/* critique: P3 H4 E4 S3 R4 V4 · weakest S — scaffold tanpa material pemilik; section tampil saat config.ts terisi data asli */
+/* Hallmark · v2.0.0 · build: portfolio pribadi · system: locked design.md (referensi audit daya-arsana.com) · genre modern-minimal · job: hire me / lihat pekerjaan · nav: edge-aligned, wordmark + satu aksi · footer: tiga kolom, identitas + halaman + tautan · hero: ledge (nama di langit senja, lanskap mengisi bawah layar) · redesign: full */
+/* critique: P3 H4 E4 S3 R4 V4 · redesign full: kartu kerja pembuka dan penutup melebar, CTA dua kolom, fakta profil tanpa kartu bersarang, satu tepi untuk header/hero/footer, target sentuh 44px */
+/* Hallmark · dismissed 77 · halaman detail proyek adalah halaman baca empat bagian (kepala, tubuh, proyek lain, footer), bukan landing */
+/* Hallmark · finish-review: subagent · 8 findings · 7 resolved 1 noted-by-design · gap: none · heads left as the owner's copy (58) */
+/* Hallmark · dropped mailto:dikaphangestu@gmail.com · owner asked to replace the email with pangestudika346@gmail.com; added Dahana E-Audit */
 
 /* Design tokens — MODE TUNGGAL: senja. Tanpa dark/light. Dasar gelap hangat marun,
    aksen jingga matahari terbenam, konvensi shadcn, warna OKLCH. Lapisan lanskap hero
@@ -56,10 +59,22 @@
   /* Jangkar mask (alpha mask, bukan warna yang dicat) */
   --mask-ink: #000;
 
+  /* Tata letak bersama — satu lebar kontainer, satu gutter, satu tepi.
+     Header, hero, strip indeks, dan footer membaca token yang sama supaya
+     semua elemen rata pada kolom yang sama di setiap lebar layar. */
+  --container: 1200px;
+  --gutter: 1.25rem;
+  --edge: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  --col-gap: 1.75rem;
+
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / .05);
   --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1);
 
   --ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+
+@media (min-width: 768px) {
+  :root { --gutter: 2rem; }
 }

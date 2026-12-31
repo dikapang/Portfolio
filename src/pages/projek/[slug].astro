@@ -36,12 +36,18 @@ const external = project.external;
       </div>
     </section>
 
-    {/* Tubuh proyek */}
+    {/* Tubuh proyek: tangkapan layar, metrik, cerita, tautan */}
     <section class="section page-body">
       <div class="container">
         {project.image && (
           <figure class="shot">
-            <img src={project.image} alt={`Tangkapan layar proyek ${project.title}`} />
+            <img
+              src={project.image}
+              alt={`Tangkapan layar proyek ${project.title}`}
+              width="1600"
+              height="800"
+              decoding="async"
+            />
           </figure>
         )}
 
@@ -94,13 +100,16 @@ const external = project.external;
 </Layout>
 
 <style>
-  .page-head { padding-bottom: 0; }
-  .page-body { padding-top: clamp(2.5rem, 5vw, 4rem); }
+  /* Kepala dan tubuh berjarak cukup (>=120px di desktop) supaya terbaca
+     sebagai dua bagian, tetapi tetap satu alur: judul lalu bukti karyanya. */
+  .page-head { padding-bottom: clamp(3rem, 5vw, 4rem); }
+  .page-body { padding-top: clamp(3rem, 5vw, 4rem); }
   .others { padding-top: 0; }
 
   .back {
     display: inline-flex; align-items: center; gap: .375rem;
-    margin-bottom: 2rem; font-size: .875rem; font-weight: 500;
+    min-height: 2.75rem; margin-bottom: 1.5rem;
+    font-size: .875rem; font-weight: 500;
     color: var(--muted-foreground); transition: color .15s;
   }
   .back:hover { color: var(--foreground); }
@@ -112,16 +121,21 @@ const external = project.external;
   .detail-kind { margin-top: 1rem; }
   .badges { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: 1.5rem; }
 
+  /* Bingkai matte yang sama dengan kartu pekerjaan di beranda, tanpa bilah
+     peramban palsu: tangkapan layar asli di atas permukaan lembut. */
   .shot {
     border: 1px solid var(--border); border-radius: var(--radius-xl);
-    overflow: hidden; box-shadow: var(--shadow-md); margin-bottom: 2.5rem;
+    overflow: hidden; box-shadow: var(--shadow-md);
+    background: color-mix(in oklch, var(--muted) 45%, var(--card));
+    padding: .75rem;
   }
-  .shot img { width: 100%; }
+  .shot img { width: 100%; height: auto; border-radius: var(--radius-lg); }
 
   .metrics {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px;
     border: 1px solid var(--border); border-radius: var(--radius-xl);
-    background: var(--border); overflow: hidden; margin-bottom: 2.5rem;
+    background: var(--border); overflow: hidden;
+    margin-top: clamp(2rem, 4vw, 3rem);
   }
   .metrics > div { padding: 1.25rem 1.5rem; background: var(--card); }
   .metrics dt { font-size: .75rem; color: var(--muted-foreground); }
@@ -130,8 +144,8 @@ const external = project.external;
     letter-spacing: -.035em; font-variant-numeric: tabular-nums;
   }
 
-  .prose { display: grid; gap: 1.25rem; max-width: 65ch; }
-  .page-body .actions { margin-top: 2.5rem; }
+  .prose { display: grid; gap: 1.25rem; max-width: 65ch; margin-top: clamp(2rem, 4vw, 2.5rem); }
+  .page-head .actions { margin-top: 2.5rem; }
 
   .other-list { display: grid; gap: 1rem; }
   .other-item {
@@ -148,5 +162,9 @@ const external = project.external;
 
   @media (max-width: 899px) {
     .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 479px) {
+    .shot { border-radius: var(--radius-lg); }
+    .other-item { padding: 1rem 1.125rem; }
   }
 </style>
